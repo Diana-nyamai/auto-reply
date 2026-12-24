@@ -14,10 +14,11 @@ export function getAutomation(workspaceId: string, id: string) {
   return getDb().automation.findUnique({ where: { id, workspaceId }, include: { rule: true } });
 }
 
-function ruleData({ trigger, action, keywords, mediaId, template, publicReplyTemplate }: AutomationInput) {
+function ruleData({ trigger, action, keywords, mediaId, template, publicReplyTemplate, publicReplyVariants }: AutomationInput) {
   return {
     trigger, action, template,
     publicReplyTemplate: action === "PRIVATE_THEN_PUBLIC_REPLY" ? publicReplyTemplate : null,
+    publicReplyVariants: action === "PRIVATE_THEN_PUBLIC_REPLY" ? publicReplyVariants ?? [] : [],
     keywords: trigger === "COMMENT_ON_MEDIA" ? [] : [...new Set(keywords.map(normalizeKeyword))],
     mediaId: trigger === "COMMENT_ON_MEDIA" ? mediaId : null,
   };

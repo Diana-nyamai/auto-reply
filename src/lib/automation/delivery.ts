@@ -1,7 +1,7 @@
 import { MockDeliveryError, type InstagramProvider } from "@/lib/instagram/provider";
 import type { AutomationInput } from "./validation";
 
-type ReplyRule = Pick<AutomationInput, "action" | "template" | "publicReplyTemplate">;
+type ReplyRule = Pick<AutomationInput, "action" | "template" | "publicReplyTemplate" | "publicReplyVariants">;
 
 export async function deliverReplies(
   provider: InstagramProvider,
@@ -27,7 +27,9 @@ export async function deliverReplies(
     providerActionId = first.providerActionId;
 
     if (combined && confirmation) {
-      const text = confirmation.replaceAll("{{username}}", username);
+      const confirmations = [...new Set([confirmation, ...(rule.publicReplyVariants ?? [])])];
+      const selected = confirmations[Math.floor(Math.random() * confirmations.length)];
+      const text = selected.replaceAll("{{username}}", username);
       const second = await provider.sendReply({ targetId, action: "PUBLIC_REPLY", text, forceFailure: false });
       publicReply = text;
       publicProviderActionId = second.providerActionId;

@@ -137,6 +137,7 @@ model AutomationRule {
   action              Action
   template            String
   publicReplyTemplate String?
+  publicReplyVariants String[] @default([])
   createdAt           DateTime   @default(now())
   updatedAt           DateTime   @updatedAt
 }

@@ -51,3 +51,21 @@ it("blocks the sequence when the comment is outside the private reply window", (
   const event = { kind: "COMMENT" as const, mediaId: "reel", text: "link", occurredAt: new Date("2026-01-01T00:00:00Z") };
   expect(replyBlockReason(event, rule.action, now)).toMatch(/7-day/);
 });
+
+it("selects one public confirmation from the saved variants and renders its username", async () => {
+  const random = vi.spyOn(Math, "random").mockReturnValue(0.9);
+  try {
+    const sendReply = vi.fn().mockResolvedValue({ providerActionId: "mock" });
+    const result = await deliverReplies({ name: "MOCK", sendReply }, {
+      ...rule,
+      publicReplyVariants: ["Resources sent!", "Sent you the prompt, {{username}}!"],
+    }, input);
+    expect(sendReply).toHaveBeenCalledTimes(2);
+    expect(sendReply).toHaveBeenLastCalledWith(expect.objectContaining({
+      action: "PUBLIC_REPLY", text: "Sent you the prompt, creator!",
+    }));
+    expect(result.publicReply).toBe("Sent you the prompt, creator!");
+  } finally {
+    random.mockRestore();
+  }
+});

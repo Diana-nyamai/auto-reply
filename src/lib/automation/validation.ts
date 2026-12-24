@@ -33,6 +33,7 @@ export const automationSchema = z.object({
   action: z.enum(actions),
   template: z.string().trim().min(1, "Enter a reply.").max(1000),
   publicReplyTemplate: z.string().trim().max(1000).nullish(),
+  publicReplyVariants: z.array(z.string().trim().min(1).max(1000)).max(9, "Enter up to nine additional confirmations.").optional(),
 }).superRefine((input, context) => {
   if (input.trigger !== "COMMENT_ON_MEDIA" && !input.keywords.length) {
     context.addIssue({ code: "custom", path: ["keywords"], message: "Enter at least one keyword." });

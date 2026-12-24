@@ -77,7 +77,7 @@ Open [localhost:3000](http://localhost:3000). The demo flag opens a separate see
 3. Reuse the same event type and ID to replay the prior result. Generate a new ID for a new event. To test a selected-media rule, provide the same post or Reel ID in the rule and the simulated comment.
 4. Set an event age of 24 hours for a withheld standard DM or 168 hours for a withheld private comment reply. Use **Simulate provider failure** to exercise a failed delivery.
 
-For a comment automation that delivers a link and confirms it publicly, choose **Send a private reply, then reply publicly**. Put the link in the private template and write a public confirmation such as “I sent it over. Check your DMs!” The public step runs only after the private reply succeeds.
+For a comment automation that delivers a link and confirms it publicly, choose **Send a private reply, then reply publicly**. Put the link in the private template and write a public confirmation such as “I sent it over. Check your DMs!” The public step runs only after the private reply succeeds. Add more public confirmations, one per line, to pick one at random for each new comment.
 
 Keywords match complete words or phrases, case-insensitively. The first enabled rule that matches, in creation order, is evaluated for a reply. Standard mock DM replies use a 24-hour window. A mock post or Reel comment can receive one private reply inside seven days. Public replies apply to comments. Reporting periods use UTC. Blocked outcomes and provider failures have separate counts.
 

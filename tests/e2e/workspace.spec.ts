@@ -72,7 +72,9 @@ test("selected-media comments send the private reply before confirming publicly"
   await page.getByLabel("Post or Reel ID").fill(mediaId);
   await page.getByLabel("Reply action").selectOption("PRIVATE_THEN_PUBLIC_REPLY");
   await page.getByLabel("Private reply template", { exact: true }).fill("Private test reply.");
-  await page.getByLabel("Public confirmation").fill("Check your DMs!");
+  const confirmations = ["Check your DMs!", "Nice, resources sent!", "Sent you the prompt."];
+  await page.getByLabel("Public confirmation", { exact: true }).fill(confirmations[0]);
+  await page.getByLabel("Additional public confirmations (optional)", { exact: true }).fill(confirmations.slice(1).join("\n"));
   const creation = page.waitForResponse((response) => response.url().endsWith("/api/automations") && response.request().method() === "POST");
   await page.getByRole("button", { name: "Create automation" }).click();
   const created = await creation;
@@ -91,11 +93,14 @@ test("selected-media comments send the private reply before confirming publicly"
     expect(deliveries.map((delivery) => delivery.status()).sort()).toEqual([200, 201]);
     const results = await Promise.all(deliveries.map((delivery) => delivery.json()));
     expect(results[0].event.execution.id).toEqual(results[1].event.execution.id);
-    expect(results[0].event.execution).toMatchObject({ status: "SUCCEEDED", reply: "Private test reply.", publicReply: "Check your DMs!" });
+    const chosen = results[0].event.execution.publicReply;
+    expect(confirmations).toContain(chosen);
+    expect(results[0].event.execution).toMatchObject({ status: "SUCCEEDED", reply: "Private test reply." });
+    expect(results[1].event.execution.publicReply).toBe(chosen);
 
     await page.goto(`/automations/${id}`);
     await expect(page.getByText("Private reply: Private test reply.", { exact: true })).toBeVisible();
-    await expect(page.getByText("Public reply: Check your DMs!", { exact: true })).toBeVisible();
+    await expect(page.getByText(`Public reply: ${chosen}`, { exact: true })).toBeVisible();
   } finally {
     await request.delete(`/api/automations/${id}`);
   }
