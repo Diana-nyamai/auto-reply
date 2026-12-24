@@ -29,7 +29,7 @@ export function SimulatorForm({ connected, canWrite }: { connected: boolean; can
   const [result, setResult] = useState<Result | null>(null);
   const form = useForm<SimulatorInput>({
     resolver: zodResolver(formSchema),
-    defaultValues: { eventId: "", username: "demo.creator", kind: "DM", text: "Can you send the guide?", mediaId: "", ageHours: 0, forceFailure: false },
+    defaultValues: { eventId: "", username: "demo.creator", kind: "COMMENT", text: "Can you send the guide?", mediaId: "", ageHours: 0, forceFailure: false },
   });
   const kind = useWatch({ control: form.control, name: "kind" });
   const { register, formState: { errors, isSubmitting } } = form;
@@ -47,12 +47,12 @@ export function SimulatorForm({ connected, canWrite }: { connected: boolean; can
 
   return <div className="simulator-grid">
     <Card className="form-panel"><form className="form-stack" onSubmit={submit}>
-      <Field label="Event type" error={errors.kind?.message}><select className="field" {...register("kind")}><option value="DM">Incoming DM</option><option value="COMMENT">Incoming comment</option></select></Field>
+      <Field label="Event type" error={errors.kind?.message}><select className="field" {...register("kind")}><option value="COMMENT">Incoming comment</option><option value="DM">Incoming DM</option></select></Field>
       <Field label="Instagram username" error={errors.username?.message}><Input {...register("username")} maxLength={30} /></Field>
       <Field label={kind === "DM" ? "Message" : "Comment"} error={errors.text?.message}><textarea className="field textarea" rows={3} maxLength={2000} {...register("text")} /></Field>
       {kind === "COMMENT" && <Field label="Post or Reel ID" error={errors.mediaId?.message} help="Supply the ID to test a rule for a specific post or Reel."><Input {...register("mediaId")} maxLength={120} placeholder="e.g. reel-123" /></Field>}
       <div className="form-inline">
-        <Field label="Event ID" error={errors.eventId?.message} help="Leave blank to generate an ID. Reuse it to test duplicate delivery."><Input {...register("eventId")} maxLength={120} /></Field>
+        <Field label="Event ID" error={errors.eventId?.message} help="Leave blank to generate an ID. Reusing the same ID and event type returns the original result."><Input {...register("eventId")} maxLength={120} /></Field>
         <Button type="button" variant="outline" size="icon" aria-label="Generate new event ID" onClick={() => form.setValue("eventId", crypto.randomUUID(), { shouldValidate: true })}><RefreshCw size={16} /></Button>
       </div>
       <Field label="Event age in hours" error={errors.ageHours?.message} help="Use an older event to test eligibility windows."><Input type="number" min={0} max={720} {...register("ageHours", { valueAsNumber: true })} /></Field>

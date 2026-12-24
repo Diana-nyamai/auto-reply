@@ -41,6 +41,8 @@ test("create, edit, simulate, deduplicate, disable and delete a rule", async ({ 
   await expect(page.getByLabel("Reply template")).toHaveValue("Thanks, {{username}}.");
 
   await page.goto("/simulator");
+  await expect(page.getByLabel("Event type", { exact: true })).toHaveValue("COMMENT");
+  await page.getByLabel("Event type", { exact: true }).selectOption("DM");
   await page.getByLabel("Instagram username").fill("browser.tester");
   await page.getByLabel("Message", { exact: true }).fill(`Please send ${key}!`);
   await page.getByLabel("Event ID", { exact: true }).fill(key);
