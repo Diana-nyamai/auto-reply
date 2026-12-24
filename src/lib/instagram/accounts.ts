@@ -21,3 +21,11 @@ export function setMockConnection(workspaceId: string, connected: boolean) {
     select: { username: true, status: true, updatedAt: true },
   });
 }
+
+export function getLiveAccounts(workspaceId: string) {
+  return getDb().instagramAccount.findMany({
+    where: { workspaceId, provider: "LIVE" },
+    orderBy: { updatedAt: "desc" },
+    select: { id: true, username: true, status: true, tokenExpiresAt: true },
+  });
+}

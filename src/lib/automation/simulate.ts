@@ -2,7 +2,8 @@ import { logError, RequestError } from "@/lib/api";
 import { getDb } from "@/lib/db/client";
 import { mockInstagramProvider } from "@/lib/instagram/provider";
 import { deliverReplies } from "./delivery";
-import { matchAutomation, replyBlockReason } from "./engine";
+import { replyBlockReason } from "./engine";
+import { eventKey, recordIncomingEvent } from "./incoming";
 import type { SimulatorInput } from "./validation";
 
 export async function simulateEvent(workspaceId: string, input: SimulatorInput) {
@@ -22,7 +23,7 @@ export async function simulateEvent(workspaceId: string, input: SimulatorInput) 
     });
     if (!account) throw new RequestError(409, "Connect the mock Instagram account in Settings first.");
 
-    const idempotencyKey = `${event.kind}:${input.eventId}`;
+    const idempotencyKey = eventKey(event, input.eventId);
     const where = { instagramAccountId_idempotencyKey: { instagramAccountId: account.id, idempotencyKey } };
     const previous = await tx.webhookEvent.findUnique({ where, include: { execution: true } });
     if (previous) return { duplicate: true, event: previous };
@@ -30,33 +31,12 @@ export async function simulateEvent(workspaceId: string, input: SimulatorInput) 
       throw new RequestError(409, "Connect the mock Instagram account in Settings first.");
     }
 
-    const receipt = await tx.webhookEvent.createMany({
-      data: { ...event, workspaceId, instagramAccountId: account.id, idempotencyKey },
-      skipDuplicates: true,
+    const receipt = await recordIncomingEvent(tx, {
+      workspaceId, instagramAccountId: account.id, eventId: input.eventId,
+      contactExternalId: username, username, event,
     });
-    const recorded = await tx.webhookEvent.findUniqueOrThrow({ where, include: { execution: true } });
-    if (!receipt.count) return { duplicate: true, event: recorded };
-
-    const contactKey = { instagramAccountId: account.id, externalId: username };
-    await tx.contact.createMany({
-      data: { ...contactKey, workspaceId, username, lastInteractionAt: event.occurredAt },
-      skipDuplicates: true,
-    });
-    await tx.contact.updateMany({
-      where: { ...contactKey, lastInteractionAt: { lt: event.occurredAt } },
-      data: { lastInteractionAt: event.occurredAt },
-    });
-    const contact = await tx.contact.findUniqueOrThrow({
-      where: { instagramAccountId_externalId: contactKey },
-      select: { id: true },
-    });
-
-    const automations = await tx.automation.findMany({
-      where: { workspaceId, enabled: true },
-      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-      include: { rule: true },
-    });
-    const match = matchAutomation(automations, event);
+    if (receipt.duplicate) return { duplicate: true, event: receipt.recorded };
+    const { recorded, contactId, match } = receipt;
     if (match) {
       const { action } = match.rule;
       const blocked = replyBlockReason(event, action, now);
@@ -78,7 +58,7 @@ export async function simulateEvent(workspaceId: string, input: SimulatorInput) 
 
     const updated = await tx.webhookEvent.update({
       where: { id: recorded.id, workspaceId },
-      data: { contactId: contact.id, status: match ? "PROCESSED" : "UNMATCHED" },
+      data: { contactId, status: match ? "PROCESSED" : "UNMATCHED" },
       include: { execution: true },
     });
     return { duplicate: false, event: updated };

@@ -15,7 +15,8 @@ export function Empty({ title, detail, href, action }: { title: string; detail: 
   return <div className="empty-state"><span className="tile tile-purple"><Inbox size={20} /></span><h3>{title}</h3><p>{detail}</p>{href && <Button asChild variant="outline" size="sm"><Link href={href}>{action}</Link></Button>}</div>;
 }
 
-export function Outcome({ status }: { status: "SUCCEEDED" | "FAILED" | "BLOCKED" | undefined }) {
+export function Outcome({ status }: { status: "SUCCEEDED" | "FAILED" | "BLOCKED" | "MATCHED" | undefined }) {
+  if (status === "MATCHED") return <span className="badge badge-purple">Matched</span>;
   if (status === "SUCCEEDED") return <span className="badge badge-green"><Check size={13} />Replied</span>;
   if (status === "FAILED") return <span className="badge badge-red"><CircleAlert size={13} />Failed</span>;
   if (status === "BLOCKED") return <span className="badge badge-amber"><CircleMinus size={13} />Blocked</span>;

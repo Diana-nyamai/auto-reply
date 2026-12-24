@@ -114,6 +114,6 @@ export function ActivityRows({ events, detailed = false }: { events: Awaited<Ret
       {detailed && <ReplyDetails execution={event.execution} />}
       {detailed && <span className="event-id">{event.idempotencyKey}</span>}
     </div>
-    <div className="event-meta"><Outcome status={event.execution?.status} /><time dateTime={event.createdAt.toISOString()}>{displayDate(event.createdAt)}</time></div>
+    <div className="event-meta">{event.instagramAccount.provider === "LIVE" && <span className="badge badge-purple">Instagram</span>}<Outcome status={event.execution?.status} /><time dateTime={event.createdAt.toISOString()}>{displayDate(event.createdAt)}</time></div>
   </li>)}</ul>;
 }

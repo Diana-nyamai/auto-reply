@@ -49,6 +49,7 @@ enum EventStatus {
 }
 
 enum ExecutionStatus {
+  MATCHED
   SUCCEEDED
   FAILED
   BLOCKED

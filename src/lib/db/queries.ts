@@ -14,6 +14,7 @@ export function getActivity(workspaceId: string, take = 50) {
     select: {
       id: true, kind: true, text: true, status: true, createdAt: true, idempotencyKey: true,
       contact: { select: { username: true } },
+      instagramAccount: { select: { provider: true } },
       execution: { select: executionSelect },
     },
   });
@@ -64,9 +65,10 @@ export async function getReport(workspaceId: string, days: number) {
   const [total, active, events, executions] = await Promise.all([
     db.automation.count({ where: { workspaceId } }),
     db.automation.count({ where: { workspaceId, enabled: true } }),
-    db.webhookEvent.count({ where }),
+    db.webhookEvent.count({ where: { ...where, instagramAccount: { provider: "MOCK" } } }),
     db.automationExecution.findMany({
-      where, select: { createdAt: true, status: true, matchedKeyword: true },
+      where: { ...where, status: { not: "MATCHED" }, webhookEvent: { instagramAccount: { provider: "MOCK" } } },
+      select: { createdAt: true, status: true, matchedKeyword: true },
     }),
   ]);
 

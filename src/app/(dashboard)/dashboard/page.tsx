@@ -21,6 +21,6 @@ export default async function Overview({ searchParams }: { searchParams: Promise
     <OverviewHero />
     <Metrics report={report} />
     <div className="overview-grid"><ActivityChart report={report} /><ConnectionCard account={account} /></div>
-    <Card><div className="panel-heading"><div><h2>Recent activity</h2><p>Latest events from the simulator</p></div><Button asChild variant="ghost" size="sm"><Link href="/activity">View activity <ArrowRight size={15} /></Link></Button></div><ActivityRows events={events} /></Card>
+    <Card><div className="panel-heading"><div><h2>Recent activity</h2><p>Latest Instagram and simulator events</p></div><Button asChild variant="ghost" size="sm"><Link href="/activity">View activity <ArrowRight size={15} /></Link></Button></div><ActivityRows events={events} /></Card>
   </>;
 }

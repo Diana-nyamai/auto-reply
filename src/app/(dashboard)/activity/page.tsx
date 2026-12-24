@@ -14,5 +14,5 @@ export default async function ActivityPage() {
   const events = await getActivity(workspace.id);
   return <><PageHeading title="Activity" description="Inspect incoming events, matched automations, and reply outcomes.">
     {canWrite && <Button asChild><Link href="/simulator"><FlaskConical size={17} /> Simulate event</Link></Button>}
-  </PageHeading><Card><div className="panel-heading"><div><h2>Incoming events</h2><p>Latest 50 simulated deliveries · UTC</p></div></div><ActivityRows events={events} detailed /></Card></>;
+  </PageHeading><Card><div className="panel-heading"><div><h2>Incoming events</h2><p>Latest 50 Instagram and simulator events · UTC</p></div></div><ActivityRows events={events} detailed /></Card></>;
 }

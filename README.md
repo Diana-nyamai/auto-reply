@@ -1,6 +1,6 @@
 # AutoReply
 
-AutoReply is a workspace for creating and testing Instagram DM and comment automations. Phase 1 uses a mock Instagram provider. Dashboard counts, contacts, and reply outcomes come from seeded samples or simulator events.
+AutoReply is a workspace for creating and testing Instagram DM and comment automations. The simulator tests reply delivery. A connected Instagram Professional account can match real comments with live replies disabled.
 
 ## Supabase database setup
 
@@ -88,13 +88,13 @@ src/
   app/
     (auth)/           Owner sign-in
     (dashboard)/      Overview, rules, contacts, activity, analytics, settings, simulator
-    api/              Auth.js, automation CRUD, mock account and simulator handlers
+    api/              Auth.js, automation CRUD, simulator, Instagram Login and webhook handlers
   components/         Workspace UI, forms, and shadcn/ui primitives
   lib/
     auth/             Auth.js configuration and workspace authorization
     automation/       Schemas, matching, eligibility, CRUD, and simulation
     db/               Prisma client and workspace reporting queries
-    instagram/        Provider interface, mock provider, and account management
+    instagram/        Mock provider, account management, Meta Login and webhook verification
   types/              Auth.js session types
 prisma/               PostgreSQL schema, initial migration, and seed
 tests/unit/           Vitest tests
@@ -118,6 +118,16 @@ Create future migrations with `npx prisma migrate dev --name <description>`. App
 
 ## Phase 2
 
-Phase 1 uses an environment-configured owner account and fixture data. Live use requires a Meta developer app, an Instagram Professional account, HTTPS OAuth and webhook endpoints, and approved scopes. Follow [PLAN.md](PLAN.md) for the implementation order, starting with Instagram Login and encrypted token storage.
+## Instagram comment matching
+
+1. Use the signed-in workspace with `AUTO_REPLY_DEMO=false`. Run `npm run db:migrate` and `npx prisma generate` to add the `MATCHED` status. Keep the owner credentials and Meta secrets in the ignored server-side `.env`.
+2. In the Meta app, set up Instagram API with Unified Login. Configure the Instagram asset with `instagram_basic` and `instagram_manage_comments` for the comment test. Add the Professional account as a tester and accept its invitation. Set `META_APP_ID`, `META_CONFIG_ID`, `META_APP_SECRET` and `META_GRAPH_VERSION` to the values for your app.
+3. Generate separate random values for `INSTAGRAM_TOKEN_KEY` and `META_WEBHOOK_VERIFY_TOKEN` using `openssl rand -hex 32` twice. Keep the encryption key stable for stored account tokens.
+4. For local testing, use `NEXTAUTH_URL=http://localhost:3000`. Run `node scripts/instagram-relay.mjs` and point a temporary HTTPS tunnel at `http://127.0.0.1:3108`. The relay exposes only the OAuth callback and webhook. The tunnel provider handles OAuth codes and comment data. Use a trusted endpoint and keep the tunnel running for the test.
+5. Set `INSTAGRAM_REDIRECT_URI` to the public HTTPS origin followed by `/api/instagram/connect/callback`. Register this exact URL in Meta and restart `npm run dev`. In Meta's webhook settings, enter the same origin followed by `/api/webhooks/instagram` and the verification token. Verify and save, then subscribe to `comments`. Update both URLs when the tunnel changes.
+6. Open Settings at the configured sign-in address and select **Connect Instagram**. Authorize one Professional account. AutoReply encrypts the token and subscribes the account to comments. Meta requires Advanced Access for live comment notifications. The dashboard's Test button can verify webhook delivery independently of a real comment.
+7. With a comment keyword rule enabled, use a second account to comment on a post or Reel. Check Activity for **Instagram**, the rule name and **Matched**. Duplicate deliveries use the same account and comment ID. Live matches record the outcome without sending a DM or public reply. Analytics reports simulator outcomes.
+
+See [Meta Unified Login](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login/get-started), [webhook setup](https://developers.facebook.com/documentation/instagram-platform/webhooks/setup) and [PLAN.md](PLAN.md).
 
 References for the application foundation and simulated eligibility rules include the [Next.js setup guide](https://nextjs.org/docs/pages/getting-started/installation), [Prisma 7 Next.js guide](https://www.prisma.io/docs/guides/v7/frameworks/nextjs), and [Meta messaging windows](https://developers.facebook.com/docs/messenger-platform/send-messages/%23limits/).

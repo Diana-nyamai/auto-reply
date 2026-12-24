@@ -77,7 +77,7 @@ export function Shell({ children, workspaceName, userName, demo }: {
         <header className="topbar">
           <Button className="mobile-menu" variant="ghost" size="icon" aria-label="Open navigation" aria-controls="workspace-navigation" aria-expanded={open} onClick={() => setOpenPath(pathname)}><Menu size={20} /></Button>
           <div className="breadcrumbs"><span>Workspace</span><ChevronRight size={14} /><span>{pageName}</span></div>
-          <div className="topbar-actions"><span className="badge badge-purple"><span className="status-dot" />Sandbox mode</span><ThemeButton /></div>
+          <div className="topbar-actions"><span className="badge badge-purple"><span className="status-dot" />{demo || pathname === "/simulator" ? "Sandbox mode" : "Live replies off"}</span><ThemeButton /></div>
         </header>
         <main className="content" id="main">{children}</main>
       </div>
