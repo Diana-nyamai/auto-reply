@@ -1,0 +1,18 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: autoreply
+      POSTGRES_USER: autoreply
+      POSTGRES_PASSWORD: autoreply_local
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U autoreply -d autoreply"]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+volumes:
+  postgres_data:

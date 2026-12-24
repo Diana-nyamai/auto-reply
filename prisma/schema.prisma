@@ -1,0 +1,201 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum WorkspaceRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum InstagramProviderName {
+  MOCK
+  LIVE
+}
+
+enum ConnectionStatus {
+  CONNECTED
+  DISCONNECTED
+  EXPIRED
+}
+
+enum Trigger {
+  DM_KEYWORD
+  COMMENT_KEYWORD
+  COMMENT_ON_MEDIA
+}
+
+enum Action {
+  DM_REPLY
+  PUBLIC_REPLY
+  PRIVATE_REPLY
+}
+
+enum EventKind {
+  DM
+  COMMENT
+}
+
+enum EventStatus {
+  RECEIVED
+  UNMATCHED
+  PROCESSED
+}
+
+enum ExecutionStatus {
+  SUCCEEDED
+  FAILED
+  BLOCKED
+}
+
+model User {
+  id          String            @id @default(cuid())
+  email       String            @unique
+  name        String
+  owned       Workspace[]       @relation("WorkspaceOwner")
+  memberships WorkspaceMember[]
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+}
+
+model Workspace {
+  id                String             @id @default(cuid())
+  name              String
+  slug              String             @unique
+  ownerId           String
+  owner             User               @relation("WorkspaceOwner", fields: [ownerId], references: [id])
+  members           WorkspaceMember[]
+  instagramAccounts InstagramAccount[]
+  automations       Automation[]
+  contacts          Contact[]
+  webhookEvents     WebhookEvent[]
+  executions        AutomationExecution[]
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+}
+
+model WorkspaceMember {
+  id          String        @id @default(cuid())
+  workspaceId String
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role        WorkspaceRole @default(MEMBER)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@unique([workspaceId, userId])
+  @@index([userId])
+}
+
+model InstagramAccount {
+  id                   String                @id @default(cuid())
+  workspaceId          String
+  workspace            Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  provider             InstagramProviderName @default(MOCK)
+  externalId           String
+  username             String
+  status               ConnectionStatus      @default(DISCONNECTED)
+  encryptedAccessToken String?
+  tokenExpiresAt       DateTime?
+  contacts             Contact[]
+  webhookEvents        WebhookEvent[]
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+
+  @@unique([provider, externalId])
+  @@index([workspaceId, provider])
+}
+
+model Automation {
+  id          String                @id @default(cuid())
+  workspaceId String
+  workspace   Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name        String
+  enabled     Boolean               @default(true)
+  rule        AutomationRule?
+  executions  AutomationExecution[]
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+
+  @@index([workspaceId, enabled, createdAt])
+}
+
+model AutomationRule {
+  id           String     @id @default(cuid())
+  automationId String     @unique
+  automation   Automation @relation(fields: [automationId], references: [id], onDelete: Cascade)
+  trigger      Trigger
+  keywords     String[]   @default([])
+  mediaId      String?
+  action       Action
+  template     String
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+model Contact {
+  id                 String           @id @default(cuid())
+  workspaceId        String
+  workspace          Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  instagramAccountId String
+  instagramAccount   InstagramAccount @relation(fields: [instagramAccountId], references: [id], onDelete: Cascade)
+  externalId         String
+  username           String
+  lastInteractionAt  DateTime
+  events             WebhookEvent[]
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  @@unique([instagramAccountId, externalId])
+  @@index([workspaceId, lastInteractionAt])
+}
+
+model WebhookEvent {
+  id                 String                 @id @default(cuid())
+  workspaceId        String
+  workspace          Workspace              @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  instagramAccountId String
+  instagramAccount   InstagramAccount       @relation(fields: [instagramAccountId], references: [id], onDelete: Cascade)
+  contactId          String?
+  contact            Contact?               @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  idempotencyKey     String
+  kind               EventKind
+  text               String
+  mediaId            String?
+  occurredAt         DateTime
+  status             EventStatus            @default(RECEIVED)
+  execution          AutomationExecution?
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+
+  @@unique([instagramAccountId, idempotencyKey])
+  @@index([workspaceId, createdAt])
+}
+
+model AutomationExecution {
+  id               String          @id @default(cuid())
+  workspaceId      String
+  workspace        Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  automationId     String?
+  automation       Automation?     @relation(fields: [automationId], references: [id], onDelete: SetNull)
+  webhookEventId   String          @unique
+  webhookEvent     WebhookEvent    @relation(fields: [webhookEventId], references: [id], onDelete: Cascade)
+  automationName   String
+  matchedKeyword   String?
+  action           Action
+  status           ExecutionStatus
+  reply            String?
+  reason           String?
+  providerActionId String?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  @@index([workspaceId, createdAt])
+  @@index([automationId, createdAt])
+}
