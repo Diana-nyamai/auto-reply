@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const triggers = ["DM_KEYWORD", "COMMENT_KEYWORD", "COMMENT_ON_MEDIA"] as const;
-export const actions = ["DM_REPLY", "PUBLIC_REPLY", "PRIVATE_REPLY"] as const;
+export const actions = ["DM_REPLY", "PUBLIC_REPLY", "PRIVATE_REPLY", "PRIVATE_THEN_PUBLIC_REPLY"] as const;
 export const eventKinds = ["DM", "COMMENT"] as const;
 
 export type Trigger = typeof triggers[number];
@@ -17,10 +17,11 @@ export const actionLabels: Record<Action, string> = {
   DM_REPLY: "Send a DM reply",
   PUBLIC_REPLY: "Reply publicly",
   PRIVATE_REPLY: "Send a private reply",
+  PRIVATE_THEN_PUBLIC_REPLY: "Send a private reply, then reply publicly",
 };
 
 export function actionsForTrigger(trigger: Trigger): readonly Action[] {
-  return trigger === "DM_KEYWORD" ? ["DM_REPLY"] : ["PUBLIC_REPLY", "PRIVATE_REPLY"];
+  return trigger === "DM_KEYWORD" ? ["DM_REPLY"] : ["PUBLIC_REPLY", "PRIVATE_REPLY", "PRIVATE_THEN_PUBLIC_REPLY"];
 }
 
 export const automationSchema = z.object({
@@ -31,12 +32,16 @@ export const automationSchema = z.object({
   mediaId: z.string().trim().max(120).nullable(),
   action: z.enum(actions),
   template: z.string().trim().min(1, "Enter a reply.").max(1000),
+  publicReplyTemplate: z.string().trim().max(1000).nullish(),
 }).superRefine((input, context) => {
   if (input.trigger !== "COMMENT_ON_MEDIA" && !input.keywords.length) {
     context.addIssue({ code: "custom", path: ["keywords"], message: "Enter at least one keyword." });
   }
   if (input.trigger === "COMMENT_ON_MEDIA" && !input.mediaId) {
     context.addIssue({ code: "custom", path: ["mediaId"], message: "Enter a post or Reel ID." });
+  }
+  if (input.action === "PRIVATE_THEN_PUBLIC_REPLY" && !input.publicReplyTemplate) {
+    context.addIssue({ code: "custom", path: ["publicReplyTemplate"], message: "Enter a public confirmation." });
   }
   if (!actionsForTrigger(input.trigger).includes(input.action)) {
     context.addIssue({ code: "custom", path: ["action"], message: "Choose an action supported by this trigger." });

@@ -14,9 +14,10 @@ export function getAutomation(workspaceId: string, id: string) {
   return getDb().automation.findUnique({ where: { id, workspaceId }, include: { rule: true } });
 }
 
-function ruleData({ trigger, action, keywords, mediaId, template }: AutomationInput) {
+function ruleData({ trigger, action, keywords, mediaId, template, publicReplyTemplate }: AutomationInput) {
   return {
     trigger, action, template,
+    publicReplyTemplate: action === "PRIVATE_THEN_PUBLIC_REPLY" ? publicReplyTemplate : null,
     keywords: trigger === "COMMENT_ON_MEDIA" ? [] : [...new Set(keywords.map(normalizeKeyword))],
     mediaId: trigger === "COMMENT_ON_MEDIA" ? mediaId : null,
   };

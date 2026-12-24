@@ -53,7 +53,7 @@ export function replyBlockReason(event: IncomingEvent, action: Action, now = new
     if (age >= 24 * HOUR) return "The 24-hour DM reply window has closed.";
   } else {
     if (action === "DM_REPLY") return "A comment does not open a standard DM reply window.";
-    if (action === "PRIVATE_REPLY" && age >= 7 * 24 * HOUR) return "The 7-day private reply window has closed.";
+    if ((action === "PRIVATE_REPLY" || action === "PRIVATE_THEN_PUBLIC_REPLY") && age >= 7 * 24 * HOUR) return "The 7-day private reply window has closed.";
   }
   return null;
 }

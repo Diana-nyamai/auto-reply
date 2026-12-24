@@ -34,6 +34,7 @@ enum Action {
   DM_REPLY
   PUBLIC_REPLY
   PRIVATE_REPLY
+  PRIVATE_THEN_PUBLIC_REPLY
 }
 
 enum EventKind {
@@ -127,16 +128,17 @@ model Automation {
 }
 
 model AutomationRule {
-  id           String     @id @default(cuid())
-  automationId String     @unique
-  automation   Automation @relation(fields: [automationId], references: [id], onDelete: Cascade)
-  trigger      Trigger
-  keywords     String[]   @default([])
-  mediaId      String?
-  action       Action
-  template     String
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
+  id                  String     @id @default(cuid())
+  automationId        String     @unique
+  automation          Automation @relation(fields: [automationId], references: [id], onDelete: Cascade)
+  trigger             Trigger
+  keywords            String[]   @default([])
+  mediaId             String?
+  action              Action
+  template            String
+  publicReplyTemplate String?
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
 }
 
 model Contact {
@@ -179,22 +181,24 @@ model WebhookEvent {
 }
 
 model AutomationExecution {
-  id               String          @id @default(cuid())
-  workspaceId      String
-  workspace        Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  automationId     String?
-  automation       Automation?     @relation(fields: [automationId], references: [id], onDelete: SetNull)
-  webhookEventId   String          @unique
-  webhookEvent     WebhookEvent    @relation(fields: [webhookEventId], references: [id], onDelete: Cascade)
-  automationName   String
-  matchedKeyword   String?
-  action           Action
-  status           ExecutionStatus
-  reply            String?
-  reason           String?
-  providerActionId String?
-  createdAt        DateTime        @default(now())
-  updatedAt        DateTime        @updatedAt
+  id                     String          @id @default(cuid())
+  workspaceId            String
+  workspace              Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  automationId           String?
+  automation             Automation?     @relation(fields: [automationId], references: [id], onDelete: SetNull)
+  webhookEventId         String          @unique
+  webhookEvent           WebhookEvent    @relation(fields: [webhookEventId], references: [id], onDelete: Cascade)
+  automationName         String
+  matchedKeyword         String?
+  action                 Action
+  status                 ExecutionStatus
+  reply                  String?
+  reason                 String?
+  providerActionId       String?
+  publicReply            String?
+  publicProviderActionId String?
+  createdAt              DateTime        @default(now())
+  updatedAt              DateTime        @updatedAt
 
   @@index([workspaceId, createdAt])
   @@index([automationId, createdAt])

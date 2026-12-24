@@ -8,17 +8,17 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight, FlaskConical, RefreshCw } from "lucide-react";
 import { sendJson } from "@/components/client-api";
 import { Field } from "@/components/form-field";
-import { Outcome } from "@/components/page-parts";
+import { Outcome, ReplyDetails } from "@/components/page-parts";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { simulatorSchema, type SimulatorInput } from "@/lib/automation/validation";
+import { simulatorSchema, type Action, type SimulatorInput } from "@/lib/automation/validation";
 
 type Result = {
   duplicate: boolean;
   event: {
     idempotencyKey: string;
-    execution: null | { automationName: string; status: "SUCCEEDED" | "FAILED" | "BLOCKED"; reply: string | null; reason: string | null };
+    execution: null | { automationName: string; action: Action; publicReply: string | null; status: "SUCCEEDED" | "FAILED" | "BLOCKED"; reply: string | null; reason: string | null };
   };
 };
 
@@ -67,7 +67,10 @@ export function SimulatorForm({ connected, canWrite }: { connected: boolean; can
       {result ? <div className="result-body">
         <Outcome status={result.event.execution?.status} />
         <h3>{result.duplicate ? "Duplicate delivery" : result.event.execution?.automationName ?? "No automation matched"}</h3>
-        <p>{result.duplicate ? "The original result was returned. No additional reply was sent." : result.event.execution?.reply ?? result.event.execution?.reason ?? "Check your enabled automation rules and the event text."}</p>
+        {result.duplicate && <p>The original result was returned. No additional reply was sent.</p>}
+        {result.event.execution
+          ? <ReplyDetails execution={result.event.execution} />
+          : !result.duplicate && <p>Check your enabled automation rules and the event text.</p>}
         <Button variant="outline" size="sm" asChild><Link href="/activity">View activity <ArrowRight size={15} /></Link></Button>
       </div> : <div className="result-body"><p>Run an event to see the automation match and reply outcome.</p></div>}
     </Card>

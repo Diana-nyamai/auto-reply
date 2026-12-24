@@ -1,6 +1,7 @@
 import { logError, RequestError } from "@/lib/api";
 import { getDb } from "@/lib/db/client";
-import { mockInstagramProvider, MockDeliveryError } from "@/lib/instagram/provider";
+import { mockInstagramProvider } from "@/lib/instagram/provider";
+import { deliverReplies } from "./delivery";
 import { matchAutomation, replyBlockReason } from "./engine";
 import type { SimulatorInput } from "./validation";
 
@@ -57,28 +58,20 @@ export async function simulateEvent(workspaceId: string, input: SimulatorInput) 
     });
     const match = matchAutomation(automations, event);
     if (match) {
-      const { action, template } = match.rule;
-      let reason = replyBlockReason(event, action, now);
-      let status: "BLOCKED" | "SUCCEEDED" | "FAILED" = reason ? "BLOCKED" : "SUCCEEDED";
-      let providerActionId: string | undefined;
-      if (!reason) {
-        const reply = template.replaceAll("{{username}}", username);
-        try {
-          ({ providerActionId } = await mockInstagramProvider.sendReply({
-            targetId: recorded.id, action, text: reply, forceFailure: input.forceFailure,
-          }));
-        } catch (error) {
-          if (!(error instanceof MockDeliveryError)) throw error;
-          logError("instagram.mock_delivery_failed", error);
-          status = "FAILED";
-          reason = error.message;
-        }
-      }
+      const { action } = match.rule;
+      const blocked = replyBlockReason(event, action, now);
+      const delivery = blocked ? undefined : await deliverReplies(mockInstagramProvider, match.rule, {
+        targetId: recorded.id, username, forceFailure: input.forceFailure,
+      });
+      if (delivery?.failure) logError("instagram.mock_delivery_failed", delivery.failure);
       await tx.automationExecution.create({
         data: {
           workspaceId, automationId: match.id, webhookEventId: recorded.id, automationName: match.name,
-          matchedKeyword: match.keyword, action, status, reason, providerActionId,
-          reply: status === "SUCCEEDED" ? template.replaceAll("{{username}}", username) : null,
+          matchedKeyword: match.keyword, action,
+          status: blocked ? "BLOCKED" : delivery?.failure ? "FAILED" : "SUCCEEDED",
+          reason: blocked ?? delivery?.reason,
+          reply: delivery?.reply, providerActionId: delivery?.providerActionId,
+          publicReply: delivery?.publicReply, publicProviderActionId: delivery?.publicProviderActionId,
         },
       });
     }

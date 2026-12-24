@@ -27,3 +27,18 @@ export function EventIcon({ kind }: { kind: "DM" | "COMMENT" }) {
     ? <span className="tile tile-blue"><Send size={16} /></span>
     : <span className="tile tile-purple"><MessageCircle size={17} /></span>;
 }
+
+export function ReplyDetails({ execution }: { execution: {
+  action: string;
+  reply: string | null;
+  publicReply: string | null;
+  reason: string | null;
+} | null | undefined }) {
+  if (!execution) return null;
+  const { action, reply, publicReply, reason } = execution;
+  return <>
+    {reply && <span className="event-detail">{action === "PRIVATE_THEN_PUBLIC_REPLY" ? "Private reply: " : ""}{reply}</span>}
+    {publicReply && <span className="event-detail">Public reply: {publicReply}</span>}
+    {reason && <span className="event-detail">{reason}</span>}
+  </>;
+}

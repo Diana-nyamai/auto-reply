@@ -62,12 +62,18 @@ test("create, edit, simulate, deduplicate, disable and delete a rule", async ({ 
   await expect(page.getByRole("heading", { name })).toHaveCount(0);
 });
 
-test("selected-media comments honor reply windows and delivery deduplication", async ({ request }) => {
+test("selected-media comments send the private reply before confirming publicly", async ({ page, request }) => {
   const mediaId = randomUUID();
-  const created = await request.post("/api/automations", { data: {
-    name: "Browser media rule", enabled: true, trigger: "COMMENT_ON_MEDIA", keywords: [],
-    mediaId, action: "PRIVATE_REPLY", template: "Private test reply.",
-  } });
+  await page.goto("/automations/new");
+  await page.getByLabel("Automation name").fill("Browser media rule");
+  await page.getByLabel("Trigger", { exact: true }).selectOption("COMMENT_ON_MEDIA");
+  await page.getByLabel("Post or Reel ID").fill(mediaId);
+  await page.getByLabel("Reply action").selectOption("PRIVATE_THEN_PUBLIC_REPLY");
+  await page.getByLabel("Private reply template", { exact: true }).fill("Private test reply.");
+  await page.getByLabel("Public confirmation").fill("Check your DMs!");
+  const creation = page.waitForResponse((response) => response.url().endsWith("/api/automations") && response.request().method() === "POST");
+  await page.getByRole("button", { name: "Create automation" }).click();
+  const created = await creation;
   expect(created.status()).toBe(201);
   const { id } = await created.json();
   const input = { kind: "COMMENT", eventId: randomUUID(), username: "browser.tester", text: "A comment", mediaId, ageHours: 0, forceFailure: false };
@@ -75,7 +81,7 @@ test("selected-media comments honor reply windows and delivery deduplication", a
     const expired = await request.post("/api/instagram/simulate", { data: { ...input, eventId: randomUUID(), ageHours: 168 } });
     expect((await expired.json()).event.execution.status).toBe("BLOCKED");
     const failed = await request.post("/api/instagram/simulate", { data: { ...input, eventId: randomUUID(), forceFailure: true } });
-    expect((await failed.json()).event.execution.status).toBe("FAILED");
+    expect((await failed.json()).event.execution).toMatchObject({ status: "FAILED", reply: null, publicReply: null });
     const unmatched = await request.post("/api/instagram/simulate", { data: { ...input, eventId: randomUUID(), mediaId: "different-media" } });
     expect((await unmatched.json()).event.execution).toBeNull();
 
@@ -83,7 +89,11 @@ test("selected-media comments honor reply windows and delivery deduplication", a
     expect(deliveries.map((delivery) => delivery.status()).sort()).toEqual([200, 201]);
     const results = await Promise.all(deliveries.map((delivery) => delivery.json()));
     expect(results[0].event.execution.id).toEqual(results[1].event.execution.id);
-    expect(results[0].event.execution.status).toBe("SUCCEEDED");
+    expect(results[0].event.execution).toMatchObject({ status: "SUCCEEDED", reply: "Private test reply.", publicReply: "Check your DMs!" });
+
+    await page.goto(`/automations/${id}`);
+    await expect(page.getByText("Private reply: Private test reply.", { exact: true })).toBeVisible();
+    await expect(page.getByText("Public reply: Check your DMs!", { exact: true })).toBeVisible();
   } finally {
     await request.delete(`/api/automations/${id}`);
   }

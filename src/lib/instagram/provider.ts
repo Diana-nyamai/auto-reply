@@ -1,6 +1,6 @@
 import type { Action } from "@/lib/automation/validation";
 
-type Reply = { targetId: string; action: Action; text: string; forceFailure: boolean };
+type Reply = { targetId: string; action: Exclude<Action, "PRIVATE_THEN_PUBLIC_REPLY">; text: string; forceFailure: boolean };
 
 export interface InstagramProvider {
   readonly name: "MOCK" | "LIVE";

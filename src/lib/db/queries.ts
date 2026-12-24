@@ -3,7 +3,7 @@ import { getDb } from "./client";
 const DAY = 86_400_000;
 const executionSelect = {
   id: true, automationId: true, automationName: true, action: true, status: true,
-  createdAt: true, matchedKeyword: true, reply: true, reason: true,
+  createdAt: true, matchedKeyword: true, reply: true, reason: true, publicReply: true,
 } as const;
 
 export function getActivity(workspaceId: string, take = 50) {

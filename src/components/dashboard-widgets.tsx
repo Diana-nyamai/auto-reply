@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleCheck, CircleX, Instagram, MessageCircle, Plus, Send, Zap } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, ChevronDown, CircleCheck, CircleX, Instagram, MessageCircle, Plus, Send, Zap } from "lucide-react";
 import { getReport, getActivity } from "@/lib/db/queries";
 import { getMockAccount } from "@/lib/instagram/accounts";
 import { displayDate } from "@/lib/utils";
-import { Empty, EventIcon, Outcome } from "./page-parts";
+import { Empty, EventIcon, Outcome, ReplyDetails } from "./page-parts";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
 
@@ -111,8 +111,7 @@ export function ActivityRows({ events, detailed = false }: { events: Awaited<Ret
     <div className="event-main">
       <strong>{event.execution?.automationName ?? (event.kind === "DM" ? "Incoming DM" : "Incoming comment")}</strong>
       <span>{event.contact ? `@${event.contact.username}` : "Unknown contact"} <span aria-hidden="true">·</span> {event.text}</span>
-      {detailed && event.execution?.reason && <span className="event-detail"><ArrowDownRight size={13} /> {event.execution.reason}</span>}
-      {detailed && event.execution?.reply && <span className="event-detail"><ArrowDownRight size={13} /> {event.execution.reply}</span>}
+      {detailed && <ReplyDetails execution={event.execution} />}
       {detailed && <span className="event-id">{event.idempotencyKey}</span>}
     </div>
     <div className="event-meta"><Outcome status={event.execution?.status} /><time dateTime={event.createdAt.toISOString()}>{displayDate(event.createdAt)}</time></div>
